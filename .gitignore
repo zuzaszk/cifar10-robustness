@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local environment and secrets
+.env
+.env.*
+
+# Datasets
+data/*
+!data/.gitkeep
+
+# Generated results and checkpoints
+outputs/*
+!outputs/.gitkeep
