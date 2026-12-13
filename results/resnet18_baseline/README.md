@@ -27,6 +27,7 @@ The best checkpoint was selected using validation accuracy only.
 - `summary.json`: best validation accuracy, best checkpoint epoch, and total number of completed epochs
 - `test_results.json`: final CIFAR-10 test metrics for the selected checkpoint
 - `training.csv`: training and validation metrics
+- `corruption_results.csv`: accuracy and accuracy drops for three CIFAR-10 test set
 - `figures/learning_curves.png`: loss and accuracy curves
 
 ## Checkpoints
@@ -51,3 +52,19 @@ The model achieved the required minimum of 95% accuracy on the
 CIFAR-10 test set.
 
 The selected checkpoint is fixed for the subsequent robustness experiment.
+
+## Robustness Evaluation
+
+The same checkpoint used for clean-test evaluation was assessed on
+three CIFAR-10-C corruption types at five severity levels.
+
+| Corruption | Severity 1 accuracy | Severity 5 accuracy | Severity 5 drop |
+|---|---:|---:|---:|
+| Gaussian noise | 79.10% | 26.60% | 68.66 pp |
+| Defocus blur | 95.08% | 54.56% | 40.70 pp |
+| Brightness | 95.18% | 90.84% | 4.42 pp |
+
+Drops are measured relative to the clean-test accuracy of 95.26%.
+
+This is a selected-corruption evaluation, not the complete CIFAR-10-C
+benchmark. No additional training was performed.
