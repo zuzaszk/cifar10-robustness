@@ -1,0 +1,10 @@
+{
+  "test_loss": 0.18386568676233292,
+  "test_accuracy": 0.9526,
+  "correct_predictions": 9526,
+  "total_samples": 10000,
+  "checkpoint_file": "best.pt",
+  "checkpoint_epoch": 190,
+  "validation_accuracy_at_selection": 0.9562,
+  "device": "cuda"
+}

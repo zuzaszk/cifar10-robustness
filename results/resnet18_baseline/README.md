@@ -25,6 +25,7 @@ The best checkpoint was selected using validation accuracy only.
 - `config.yaml`: experiment configuration
 - `environment.json`: training environment information
 - `summary.json`: best validation accuracy, best checkpoint epoch, and total number of completed epochs
+- `test_results.json`: final CIFAR-10 test metrics for the selected checkpoint
 - `training.csv`: training and validation metrics
 - `figures/learning_curves.png`: loss and accuracy curves
 
@@ -32,3 +33,21 @@ The best checkpoint was selected using validation accuracy only.
 
 Model checkpoints are stored separately on Google Drive and are not
 included in this Git repository.
+
+## Results
+
+The model was trained from random initialization without pretrained weights.
+The final checkpoint was selected using validation accuracy only.
+
+| Metric | Value |
+|---|---:|
+| Selected checkpoint epoch | 190 |
+| Validation accuracy at selection | 95.62% |
+| CIFAR-10 test accuracy | 95.26% |
+| CIFAR-10 test cross-entropy loss | 0.1839 |
+| Correct test predictions | 9,526 / 10,000 |
+
+The model achieved the required minimum of 95% accuracy on the
+CIFAR-10 test set.
+
+The selected checkpoint is fixed for the subsequent robustness experiment.
