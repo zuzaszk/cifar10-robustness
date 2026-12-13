@@ -85,9 +85,27 @@ Full training should be started manually.
 
 Running all notebook cells may start a new training experiment.
 
+## Automated Tests
+
+Run the tests from the repository root:
+
+```
+python -m pytest tests -q
+```
+
+The tests verify dataset-split integrity, reproducibility, and model architecture and output shapes.
+
+They do not require downloading CIFAR-10, loading a trained checkpoint, or retraining the model.
+
 ## Results
 
 See [experiment results](results/resnet18_baseline/README.md) for detailed metrics and figures.
+
+## Reports
+
+- [English report - Markdown](report/report.md)
+- [Polish report - PDF](report/pdf/report_pl.pdf)
+- [Polish report - LaTeX source](report/latex/main.tex)
 
 ## Dataset Sources
 
@@ -104,9 +122,3 @@ Results are reported for one selected model checkpoint.
 The same checkpoint was used for clean and corrupted-image evaluation.
 
 Exact numerical reproducibility across different devices and library versions is not guaranteed.
-
-## Reports
-
-- [English report - Markdown](report/report.md)
-- [Polish report - PDF](report/pdf/report_pl.pdf)
-- [Polish report - LaTeX source](report/latex/main.tex)
