@@ -104,3 +104,9 @@ Results are reported for one selected model checkpoint.
 The same checkpoint was used for clean and corrupted-image evaluation.
 
 Exact numerical reproducibility across different devices and library versions is not guaranteed.
+
+## Reports
+
+- [English report - Markdown](report/report.md)
+- [Polish report - PDF](report/pdf/report_pl.pdf)
+- [Polish report - LaTeX source](report/latex/main.tex)

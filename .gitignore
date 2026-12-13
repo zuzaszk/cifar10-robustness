@@ -23,3 +23,14 @@ data/*
 # Generated results and checkpoints
 outputs/*
 !outputs/.gitkeep
+
+# LaTeX build artifacts
+report/latex/*.aux
+report/latex/*.log
+report/latex/*.out
+report/latex/*.toc
+report/latex/*.bbl
+report/latex/*.blg
+report/latex/*.fls
+report/latex/*.fdb_latexmk
+report/latex/*.synctex.gz

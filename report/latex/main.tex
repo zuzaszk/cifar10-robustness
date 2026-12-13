@@ -1,0 +1,558 @@
+\documentclass[11pt,a4paper]{article}
+
+% =========================================================
+% Język, kodowanie i czcionka bezszeryfowa
+% =========================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+
+\usepackage[scaled-0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+% =========================================================
+% Układ i typografia
+% =========================================================
+
+\usepackage[
+    a4paper,
+    margin=2.5cm
+]{geometry}
+
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.12}
+
+\usepackage{parskip}
+
+\usepackage{enumitem}
+\setlist[itemize]{nosep}
+\setlist[enumerate]{nosep}
+
+% =========================================================
+% Tabele, wykresy i matematyka
+% =========================================================
+
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+
+\usepackage[
+    font=small,
+    labelfont=bf
+]{caption}
+
+% =========================================================
+% Kolory i odnośniki
+% =========================================================
+
+\usepackage[table]{xcolor}
+\definecolor{accent}{HTML}{24527A}
+
+% Kolory tabel
+\definecolor{tableHeader}{HTML}{E5E3F5}
+\definecolor{tableGray}{HTML}{F3F4F6}
+
+
+
+\usepackage[
+    backend=biber,
+    style=numeric,
+    sorting=none,
+    giveninits=true,
+    doi=true,
+    url=true,
+    isbn=false
+]{biblatex}
+\addbibresource{references.bib}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=accent,
+    citecolor=accent,
+    urlcolor=accent
+]{hyperref}
+
+\usepackage{url}
+
+% =========================================================
+% Dane dokumentu — uzupełnij
+% =========================================================
+
+\title{
+    \textbf{Klasyfikacja obrazów CIFAR-10}\\[0.3em]
+    \large ResNet-18 uczony od zera oraz analiza
+    odporności na zakłócenia
+}
+
+\author{
+    Zuzanna Aszkiełowicz\\
+    \small Uczenie głębokie
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% =========================================================
+% Streszczenie
+% =========================================================
+
+\begin{abstract}
+Celem projektu było wytrenowanie konwolucyjnej sieci neuronowej od zera i uzyskanie co najmniej 95\% skuteczności klasyfikacji na zbiorze testowym CIFAR-10. Wykorzystano architekturę ResNet-18 dostosowaną do obrazów o rozmiarze $32 \times 32$ piksele, bez użycia wytrenowanych wag.
+
+Checkpoint wybrany na podstawie wyników walidacyjnych osiągnął accuracy równą 95,26\% na zbiorze testowym. Dodatkowo zbadano odporność modelu na trzy rodzaje zakłóceń ze zbioru CIFAR-10-C: szum Gaussa, rozmycie oraz zmianę jasności. Każde zakłócenie oceniono na pięciu poziomach intensywności.
+
+Wyniki wskazują, że wysoka skuteczność na czystych obrazach nie gwarantuje odporności na zakłócenia. Spośród badanych rodzajów zakłóceń największy spadek accuracy powodował szum Gaussa.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% =========================================================
+\section{Cel projektu}
+% =========================================================
+
+Projekt obejmował dwa zadania:
+
+\begin{enumerate}
+    \item Wytrenowanie modelu CNN od zera, bez transfer learningu, i uzyskanie minimum 95\% accuracy na zbiorze testowym.
+    \item Zbadanie wpływu zakłóceń obrazu na skuteczność klasyfikacji wytrenowanego modelu.
+\end{enumerate}
+
+Jako model bazowy wybrano ResNet-18, a jako zbiór danych do klasyfikacji wykorzystano CIFAR-10.
+
+Eksperyment dodatkowy dotyczył odporności na zakłócenia (\textit{robustness}). Przeprowadzono go na wybranych rodzajach zakłóceń dostępnych w CIFAR-10-C.
+
+% =========================================================
+\section{Zbiory danych}
+% =========================================================
+
+\subsection{CIFAR-10}
+
+CIFAR-10 zawiera kolorowe obrazy o rozmiarze $32 \times 32$ piksele, należące do dziesięciu klas \cite{cifar10}.
+
+Klasy obejmują: samolot, samochód, ptaka, kota, jelenia, psa, żabę, konia, statek oraz ciężarówkę.
+
+Oficjalny podział obejmuje:
+\begin{itemize}
+    \item 50 000 obrazów treningowych;
+    \item 10 000 obrazów testowych.
+\end{itemize}
+
+Na potrzeby projektu z oficjalnego zbioru treningowego wydzielono zbiór walidacyjny. Ostateczny podział przedstawiono w tabeli~\ref{tab:split}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Podział danych wykorzystany w projekcie.}
+    \label{tab:split}
+
+    \begingroup
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{12pt}
+
+    \rowcolors{2}{tableGray}{white}
+    
+    \begin{tabular}{lrl}
+        % \toprule
+        \rowcolor{tableHeader}
+        \textbf{Zbiór} & \textbf{Liczba obrazów} & \textbf{Zastosowanie} \\
+        % \midrule
+        Treningowy & 45 000 & Aktualizacja wag modelu \\
+        Walidacyjny & 5 000 & Wybór checkpointu \\
+        Testowy & 10 000 & Końcowa ocena modelu \\
+        % \bottomrule
+    \end{tabular}
+    \endgroup
+\end{table}
+
+Podział treningowo-walidacyjny wykonano z zachowaniem jednakowej liczby przykładów walidacyjnych z każdej klasy: po 500 obrazów.
+
+Zbiory treningowy i walidacyjny były rozłączne. Oficjalny zbiór testowy nie był wykorzystywany do wyboru checkpointu.
+
+\subsection{CIFAR-10-C}
+
+CIFAR-10-C jest zbiorem przeznaczonym do badania odporności klasyfikatorów na zakłócenia obrazu \cite{hendrycks2019,cifar10c}.
+
+W projekcie wykorzystano trzy rodzaje zakłóceń:
+\begin{itemize}
+    \item \texttt{gaussian\_noise} -- szum Gaussa;
+    \item \texttt{defocus\_blur} -- rozmycie wynikające
+    z utraty ostrości;
+    \item \texttt{brightness} -- zmiana jasności.
+\end{itemize}
+
+Każdy rodzaj oceniono na pięciu poziomach intensywności, oznaczonych liczbami od 1 do 5. Dla każdej kombinacji rodzaju zakłócenia i poziomu intensywności oceniono 10 000 obrazów.
+
+Łącznie przeprowadzono 15 ocen modelu. Obrazy w tych ocenach stanowiły zakłócone wersje tego samego zbioru testowego, a nie 150 000 niezależnych obrazów źródłowych.
+
+Eksperyment obejmował wybrane zakłócenia, a nie pełny benchmark CIFAR-10-C. Informacje o benchmarku i jego zasobach udostępniono w repozytorium referencyjnym \cite{robustnessrepo}.
+
+% =========================================================
+\section{Architektura modelu}
+% =========================================================
+
+Wykorzystano ResNet-18, czyli konwolucyjną sieć neuronową z połączeniami rezydualnymi \cite{he2016}.
+
+Model utworzono przy użyciu biblioteki \texttt{torchvision} z ustawieniem \texttt{weights=None}. Oznacza to, że nie wczytano żadnych wytrenowanych wag, a uczenie rozpoczęto od losowej inicjalizacji.
+
+Architekturę dostosowano do małych obrazów CIFAR-10:
+
+\begin{itemize}
+    \item pierwszą konwolucję zastąpiono warstwą z jądrem $3 \times 3$, krokiem 1 i paddingiem 1;
+    \item usunięto początkową warstwę max pooling, zastępując ją operacją identycznościową;
+    \item końcową warstwę liniową dostosowano do dziesięciu klas.
+\end{itemize}
+
+Model zwraca dziesięć logitów dla każdego obrazu.
+Nie dodawano osobnej warstwy softmax przed funkcją straty, ponieważ zastosowano \texttt{CrossEntropyLoss}, która przyjmuje logity.
+
+% =========================================================
+\section{Procedura treningowa}
+% =========================================================
+
+\subsection{Przetwarzanie obrazów}
+
+Podczas treningu stosowano:
+\begin{itemize}
+    \item losowe przycinanie do rozmiaru $32 \times 32$ z paddingiem równym 4;
+    \item losowe odbicie poziome;
+    \item konwersję obrazu do tensora;
+    \item normalizację kanałów RGB.
+\end{itemize}
+
+W walidacji, teście oraz eksperymencie robustness stosowano konwersję do tensora i tę samą normalizację, bez losowych augmentacji.
+
+Wykorzystane parametry normalizacji wynosiły:
+\[
+\boldsymbol{\mu}
+=
+(0{,}4914,\;0{,}4822,\;0{,}4465),
+\]
+\[
+\boldsymbol{\sigma}
+=
+(0{,}2023,\;0{,}1994,\;0{,}2010).
+\]
+
+\subsection{Ustawienia treningu}
+
+% Przed oddaniem porównaj tę tabelę z config.yaml
+% pochodzącym z właściwego eksperymentu.
+
+Podstawowe ustawienia przedstawiono w tabeli~\ref{tab:training}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Konfiguracja treningu modelu bazowego.}
+    \label{tab:training}
+    
+    \begingroup
+    
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{10pt}
+    \rowcolors{2}{tableGray}{white}
+    
+    \begin{tabular}{lr}
+        % \toprule
+        \rowcolor{tableHeader}
+        \textbf{Parametr} & \textbf{Wartość} \\
+        % \midrule
+        Optymalizator & SGD \\
+        Początkowy learning rate & 0,1 \\
+        Momentum & 0,9 \\
+        Weight decay & 0,0005 \\
+        Batch size & 128 \\
+        Harmonogram learning rate & Cosine annealing \\
+        Funkcja straty & Cross-entropy \\
+        Seed & 42 \\
+        % \bottomrule
+    \end{tabular}
+    \endgroup
+\end{table}
+
+Trening przeprowadzono w Google Colab z wykorzystaniem GPU.
+Checkpointy, konfigurację i metryki zapisywano na Google Drive.
+
+Dokładne ustawienia eksperymentu oraz informacje o środowisku zapisano odpowiednio w plikach \texttt{config.yaml} i \texttt{environment.json}.
+
+\subsection{Wybór checkpointu}
+
+Po każdej epoce oceniano model na zbiorze walidacyjnym.
+
+Zapisywano dwa checkpointy:
+\begin{itemize}
+    \item \texttt{best.pt} -- model z najwyższą dotychczasową accuracy walidacyjną;
+    \item \texttt{last.pt} -- stan treningu po ostatniej ukończonej epoce.
+\end{itemize}
+
+Do końcowej oceny wybrano \texttt{best.pt} z epoki 190.
+
+Numer epoki najlepszego checkpointu nie musi odpowiadać całkowitej liczbie ukończonych epok treningu. Historia treningu została zachowana w pliku \texttt{training.csv}.
+
+% =========================================================
+\section{Wyniki klasyfikacji}
+% =========================================================
+
+\subsection{Metryka accuracy}
+
+Skuteczność klasyfikacji obliczano jako:
+\[
+\mathrm{accuracy}
+=
+\frac{N_{\mathrm{correct}}}{N_{\mathrm{all}}},
+\]
+gdzie $N_{\mathrm{correct}}$ oznacza liczbę poprawnych predykcji, a $N_{\mathrm{all}}$ liczbę ocenianych obrazów.
+
+\subsection{Wynik końcowy}
+
+Model wybrany na podstawie walidacji oceniono na oficjalnym zbiorze testowym CIFAR-10.
+
+Podczas testowania model działał w trybie ewaluacji, bez obliczania gradientów i bez aktualizacji wag.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Wyniki wybranego checkpointu.}
+    \label{tab:clean-results}
+
+    \begingroup
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{12pt}
+
+    \rowcolors{2}{tableGray}{white}
+
+    \begin{tabular}{lr}
+        % \toprule
+
+        \rowcolor{tableHeader}
+        \textbf{Metryka} & \textbf{Wynik} \\
+
+        % \midrule
+
+        Epoka wybranego checkpointu & 190 \\
+        Accuracy walidacyjna przy wyborze & 95,62\% \\
+        Accuracy testowa & \textbf{95,26\%} \\
+        Testowa strata cross-entropy & 0,1839 \\
+        Poprawne predykcje testowe & 9 526 / 10 000 \\
+
+        % \bottomrule
+    \end{tabular}
+
+    \endgroup
+\end{table}
+
+Uzyskany wynik spełnia wymaganie osiągnięcia minimum 95\% accuracy na zbiorze testowym.
+
+Różnica między accuracy walidacyjną a testową wyniosła 0,36 punktu procentowego.
+
+\subsection{Krzywe uczenia}
+
+Rysunek~\ref{fig:learning} przedstawia zmianę straty oraz accuracy podczas treningu i walidacji.
+
+Accuracy treningowa była obliczana na obrazach z losowymi augmentacjami, podczas aktualizowania wag. Accuracy walidacyjna była obliczana w trybie ewaluacji, bez losowych augmentacji. Z tego powodu obie krzywe
+nie są mierzone w identycznych warunkach.
+
+\begin{figure}[htbp]
+    \centering
+
+    \IfFileExists{figures/learning_curves.png}{
+        \includegraphics[width=\textwidth]
+        {figures/learning_curves.png}
+    }{
+        \fbox{
+            \parbox{0.9\textwidth}{
+                \centering
+                Prześlij plik \texttt{learning\_curves.png} do katalogu \texttt{figures}.
+            }
+        }
+    }
+
+    \caption{Krzywe straty i accuracy dla treningu oraz walidacji.}
+    \label{fig:learning}
+\end{figure}
+
+% =========================================================
+\section{Analiza odporności na zakłócenia}
+% =========================================================
+
+\subsection{Procedura eksperymentu}
+
+W eksperymencie robustness wykorzystano ten sam checkpoint \texttt{best.pt}, który oceniono wcześniej na czystym zbiorze testowym.
+
+Nie przeprowadzano dodatkowego treningu ani dostosowywania wag do zakłóconych obrazów.
+
+Dla każdego rodzaju zakłócenia i poziomu intensywności
+obliczano:
+\begin{itemize}
+    \item accuracy;
+    \item spadek accuracy względem wyniku na czystym CIFAR-10.
+\end{itemize}
+
+Spadek w punktach procentowych zdefiniowano jako:
+\[
+\Delta_{\mathrm{pp}}
+=
+100
+\left(
+a_{\mathrm{clean}} - a_{\mathrm{corrupted}}
+\right),
+\]
+gdzie accuracy zapisano jako wartości z przedziału $[0,1]$.
+
+Punktem odniesienia była:
+\[
+a_{\mathrm{clean}} = 0{,}9526.
+\]
+
+\subsection{Wyniki}
+
+Tabela~\ref{tab:corruptions} przedstawia accuracy dla wszystkich ocenianych kombinacji.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Accuracy na CIFAR-10-C dla wybranych zakłóceń. Wszystkie wartości podano w procentach.}
+    \label{tab:corruptions}
+
+    \begingroup
+    \renewcommand{\arraystretch}{1.25}
+    \setlength{\tabcolsep}{10pt}
+
+    \rowcolors{2}{tableGray}{white}
+
+    \begin{tabular}{rrrr}
+        % \toprule
+
+        \rowcolor{tableHeader}
+        \textbf{Intensywność}
+        & \textbf{Szum Gaussa}
+        & \textbf{Rozmycie}
+        & \textbf{Jasność} \\
+
+        % \midrule
+
+        1 & 79,10 & 95,08 & 95,18 \\
+        2 & 58,80 & 93,65 & 94,67 \\
+        3 & 39,19 & 88,88 & 94,12 \\
+        4 & 31,63 & 79,24 & 93,27 \\
+        5 & 26,60 & 54,56 & 90,84 \\
+
+        % \bottomrule
+    \end{tabular}
+
+    \endgroup
+\end{table}
+
+Dla wszystkich trzech rodzajów zakłóceń accuracy malała wraz ze wzrostem intensywności.
+
+\begin{figure}[htbp]
+    \centering
+
+    \IfFileExists{figures/corruption_accuracy.png}{
+        \includegraphics[width=\textwidth]
+        {figures/corruption_accuracy.png}
+    }{
+        \fbox{
+            \parbox{0.9\textwidth}{
+                \centering
+                Prześlij plik \texttt{corruption\_accuracy.png} do katalogu \texttt{figures}.
+            }
+        }
+    }
+
+    \caption{Accuracy w zależności od intensywności zakłócenia. Linia przerywana oznacza wynik na czystym CIFAR-10.}
+    \label{fig:corruptions}
+\end{figure}
+
+\subsection{Interpretacja wyników}
+
+\paragraph{Szum Gaussa.}
+Spośród badanych zakłóceń szum Gaussa powodował największą degradację wyników. Już przy poziomie 1 accuracy spadła do 79,10\%, czyli o 16,16 punktu procentowego względem czystego zbioru testowego.
+
+Przy poziomie 5 accuracy wyniosła 26,60\%, a spadek osiągnął 68,66 punktu procentowego.
+
+\paragraph{Rozmycie.}
+Przy poziomie 1 model osiągnął 95,08\% accuracy, czyli wynik zbliżony do czystego zbioru testowego.
+
+Wraz ze wzrostem intensywności skuteczność malała, osiągając 54,56\% przy poziomie 5. Odpowiada to spadkowi o 40,70 punktu procentowego.
+
+\paragraph{Zmiana jasności.}
+Zmiany jasności miały najmniejszy wpływ spośród badanych zakłóceń. Accuracy wynosiła 95,18\% przy poziomie 1 oraz 90,84\% przy poziomie 5.
+
+Przy najwyższej intensywności spadek wyniósł 4,42 punktu procentowego.
+
+\paragraph{Podsumowanie.}
+Wysoka accuracy na czystych obrazach nie zapewniła jednakowej odporności na wszystkie zakłócenia. Skuteczność zależała zarówno od rodzaju zakłócenia, jak i jego intensywności.
+
+Porównanie dotyczy dostępnych ustawień benchmarku. Taki sam numer intensywności dla różnych zakłóceń nie musi oznaczać równoważnego poziomu trudności.
+
+% =========================================================
+\section{Ograniczenia}
+% =========================================================
+
+Projekt ma następujące ograniczenia:
+
+\begin{itemize}
+    \item Wyniki końcowe dotyczą jednego wybranego modelu. Nie oceniono zmienności wyników dla wielu seedów.
+    
+    \item Eksperyment robustness obejmował trzy rodzaje zakłóceń, a nie pełny benchmark CIFAR-10-C.
+
+    \item Nie porównywano metod zwiększania odporności, takich jak trening na zakłóconych obrazach.
+
+    \item Zakłócone obrazy pochodzą z tego samego źródłowego zbioru testowego. Poszczególnych ocen nie należy traktować jako niezależnych zbiorów nowych obrazów.
+
+    \item Dokładna zgodność numeryczna wyników pomiędzy różnymi urządzeniami i wersjami bibliotek nie jest gwarantowana.
+\end{itemize}
+
+Wnioski dotyczą konkretnego checkpointu i wybranych zakłóceń. Nie należy uogólniać ich bez dodatkowych eksperymentów na wszystkie modele CNN.
+
+% =========================================================
+\section{Organizacja projektu i odtwarzalność}
+% =========================================================
+
+Kod projektu rozdzielono na moduły odpowiedzialne za dane, architekturę, trening oraz ewaluację.
+
+Notebook Google Colab pełni funkcję interfejsu uruchamiającego skrypty projektu.
+
+W repozytorium zapisano:
+\begin{itemize}
+    \item kod źródłowy i konfigurację;
+    \item notebook;
+    \item metryki treningowe i walidacyjne;
+    \item wyniki testowania;
+    \item wyniki robustness;
+    \item wykresy i dokumentację.
+\end{itemize}
+
+Zbiory danych i checkpointy są przechowywane poza zwykłym repozytorium Git.
+
+Wyniki klasyfikacji zapisano w \texttt{test\_results.json}, a wyniki robustness w \texttt{corruption\_results.csv}.
+
+% =========================================================
+\section{Wnioski}
+% =========================================================
+
+Wytrenowano ResNet-18 od zera, bez wytrenowanych wag, uzyskując 95,26\% accuracy na zbiorze testowym CIFAR-10. Tym samym spełniono główne wymaganie projektu.
+
+Eksperyment dodatkowy wykazał, że odporność modelu silnie zależy od rodzaju zakłócenia. Największy spadek skuteczności powodował szum Gaussa, natomiast najmniejszy wpływ w badanym zakresie miały zmiany jasności.
+
+Wyniki pokazują, że ocena modelu wyłącznie na czystym zbiorze testowym nie daje pełnej informacji o jego zachowaniu w warunkach zakłóceń obrazu.
+
+Dalsze prace mogłyby obejmować ocenę pełnego CIFAR-10-C, powtórzenia treningu dla różnych seedów oraz porównanie metod poprawiających odporność.
+
+% =========================================================
+% Bibliografia
+% =========================================================
+
+\printbibliography[
+    heading=bibintoc,
+    title={Bibliografia}
+]
+
+\end{document}
