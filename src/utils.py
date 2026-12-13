@@ -5,10 +5,12 @@ import numpy as np
 import torch
 import yaml
 
+
 def load_config(path: Path) -> dict:
     """Load a YAML configuration file."""
     with open(path, "r") as f:
         return yaml.safe_load(f)
+
 
 def set_seed(seed: int) -> None:
     """Set the random seed for reproducibility."""
@@ -18,6 +20,7 @@ def set_seed(seed: int) -> None:
 
     if torch.cuda.is_available():
         torch.cuda.manual_seed(seed)
+
 
 def get_device(name: str = "auto") -> torch.device:
     """Get the appropriate device (GPU if available, else CPU)."""

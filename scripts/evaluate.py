@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader
 from torchvision.datasets import CIFAR10
 from tqdm.auto import tqdm
@@ -15,11 +15,8 @@ from src.utils import get_device
 
 @torch.inference_mode()
 def evaluate_test(
-    model: torch.nn.Module,
-    loader: DataLoader,
-    device: torch.device
-    ) -> dict:
-    
+    model: torch.nn.Module, loader: DataLoader, device: torch.device
+) -> dict:
     """Evaluate a fixed model on the CIFAR-10 test set."""
     model.eval()
     criterion = nn.CrossEntropyLoss()
@@ -113,14 +110,16 @@ def main():
 
     results = evaluate_test(model, test_loader, device)
 
-    results.update({
-        "checkpoint_file": checkpoint_path.name,
-        "checkpoint_epoch": int(checkpoint["epoch"]),
-        "validation_accuracy_at_selection": float(
-            checkpoint["best_validation_accuracy"]
-        ),
-        "device": str(device),
-    })
+    results.update(
+        {
+            "checkpoint_file": checkpoint_path.name,
+            "checkpoint_epoch": int(checkpoint["epoch"]),
+            "validation_accuracy_at_selection": float(
+                checkpoint["best_validation_accuracy"]
+            ),
+            "device": str(device),
+        }
+    )
 
     # Expected structure: experiment/checkpoints/best.pt
     run_dir = checkpoint_path.parent.parent

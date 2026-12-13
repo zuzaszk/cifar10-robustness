@@ -1,5 +1,6 @@
-import torch.nn as nn
+from torch import nn
 from torchvision.models import resnet18
+
 
 def build_model(num_classes: int = 10) -> nn.Module:
     """Build a ResNet-18 model for CIFAR-10 classification."""
@@ -13,12 +14,14 @@ def build_model(num_classes: int = 10) -> nn.Module:
         padding=1,
         bias=False,
     )
-    
-    model.maxpool = nn.Identity()  # Remove the max pooling layer to preserve spatial dimensions
+
+    model.maxpool = (
+        nn.Identity()
+    )  # Remove the max pooling layer to preserve spatial dimensions
 
     model.fc = nn.Linear(
         in_features=model.fc.in_features,
         out_features=num_classes,
     )
-    
+
     return model

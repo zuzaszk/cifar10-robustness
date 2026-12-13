@@ -7,15 +7,16 @@ from datetime import datetime
 from pathlib import Path
 
 import torch
-import torch.nn as nn
 import torchvision
 import yaml
+from torch import nn
 
 from src.checkpoints import save_checkpoint
 from src.data import build_loaders
 from src.engine import evaluate, train_one_epoch
 from src.models import build_model
 from src.utils import get_device, load_config, set_seed
+
 
 def main():
     parser = argparse.ArgumentParser(description="Train a model on CIFAR-10.")
@@ -54,12 +55,18 @@ def main():
 
     if args.resume is not None:
         if args.epochs is not None:
-            raise ValueError("Cannot specify both --resume and --epochs. Do not override epochs when resuming from a checkpoint.")
+            raise ValueError(
+                "Cannot specify both --resume and --epochs. Do not override epochs when resuming from a checkpoint."
+            )
 
         if args.output_root is not None:
-            raise ValueError("Cannot specify both --resume and --output-root. Do not override output directory when resuming from a checkpoint.")
+            raise ValueError(
+                "Cannot specify both --resume and --output-root. Do not override output directory when resuming from a checkpoint."
+            )
 
-        resume_checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
+        resume_checkpoint = torch.load(
+            args.resume, map_location="cpu", weights_only=True
+        )
         config = resume_checkpoint["config"]
     else:
         config = load_config(Path(args.config))
@@ -70,14 +77,16 @@ def main():
 
     if args.device is not None:
         config["device"] = args.device
-        
+
     epochs = config["training"]["epochs"]
 
     if epochs <= 0:
         raise ValueError("Number of epochs must be a positive integer.")
 
     if config["model"]["name"] != "resnet18_cifar":
-        raise ValueError("Currently, only 'resnet18_cifar' is supported as the model name.")
+        raise ValueError(
+            "Currently, only 'resnet18_cifar' is supported as the model name."
+        )
 
     if config["model"].get("pretrained", False):
         raise ValueError("Pretrained models are not supported for this project.")
@@ -89,7 +98,9 @@ def main():
         checkpoint_path = Path(args.resume).resolve()
         run_dir = checkpoint_path.parent.parent
         if not (run_dir / "metrics" / "training.csv").exists():
-            raise FileNotFoundError(f"Metrics file not found in the checkpoint directory: {run_dir / 'metrics' / 'training.csv'}")
+            raise FileNotFoundError(
+                f"Metrics file not found in the checkpoint directory: {run_dir / 'metrics' / 'training.csv'}"
+            )
     else:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         run_name = f"{config['experiment_name']}_{timestamp}"
@@ -122,19 +133,15 @@ def main():
     train_loader, validation_loader, _ = build_loaders(config, device)
 
     split_indices = {
-        "train": [
-            int(idx) for idx in train_loader.dataset.indices
-        ],
-        "validation": [
-            int(idx) for idx in validation_loader.dataset.indices
-        ],
+        "train": [int(idx) for idx in train_loader.dataset.indices],
+        "validation": [int(idx) for idx in validation_loader.dataset.indices],
     }
 
     with (run_dir / "split_indices.json").open("w", encoding="utf-8") as f:
         json.dump(split_indices, f, indent=2, ensure_ascii=False)
 
     model = build_model(num_classes=config["model"]["num_classes"]).to(device)
-    
+
     criterion = nn.CrossEntropyLoss()
 
     training_config = config["training"]
@@ -171,14 +178,22 @@ def main():
         model.load_state_dict(resume_checkpoint["model_state_dict"])
         optimizer.load_state_dict(resume_checkpoint["optimizer_state_dict"])
         scheduler.load_state_dict(resume_checkpoint["scheduler_state_dict"])
-        best_validation_accuracy = resume_checkpoint.get("best_validation_accuracy", -1.0)
+        best_validation_accuracy = resume_checkpoint.get(
+            "best_validation_accuracy", -1.0
+        )
         completed_epochs = resume_checkpoint.get("epoch", 0)
         start_epoch = completed_epochs + 1
 
         with metrics_path.open("r", newline="", encoding="utf-8") as csvfile:
-            previous_rows = [row for row in csv.DictReader(csvfile) if int(row["epoch"]) <= completed_epochs]
+            previous_rows = [
+                row
+                for row in csv.DictReader(csvfile)
+                if int(row["epoch"]) <= completed_epochs
+            ]
         if previous_rows:
-            best_row = max(previous_rows, key=lambda row: float(row["validation_accuracy"]))
+            best_row = max(
+                previous_rows, key=lambda row: float(row["validation_accuracy"])
+            )
             best_epoch = int(best_row["epoch"])
 
         with metrics_path.open("w", newline="", encoding="utf-8") as csvfile:
@@ -187,17 +202,23 @@ def main():
             previous_writer.writerows(previous_rows)
 
         if start_epoch > epochs:
-            print(f"Training already completed up to epoch {completed_epochs}. No further training will be performed.")
+            print(
+                f"Training already completed up to epoch {completed_epochs}. No further training will be performed."
+            )
             return
 
-        print(f"Resuming training from checkpoint: {start_epoch}/{epochs} | Best validation accuracy so far: {100 * best_validation_accuracy:.2f}% at epoch {best_epoch}")
+        print(
+            f"Resuming training from checkpoint: {start_epoch}/{epochs} | Best validation accuracy so far: {100 * best_validation_accuracy:.2f}% at epoch {best_epoch}"
+        )
 
     print(f"Device: {device}")
     print(f"Epochs: {epochs}")
     print(f"Output directory: {run_dir}")
-    print(f"Test dataset is not used in training.")
+    print("Test dataset is not used in training.")
 
-    with metrics_path.open("a" if resume_checkpoint is not None else "w", newline="", encoding="utf-8") as csvfile:
+    with metrics_path.open(
+        "a" if resume_checkpoint is not None else "w", newline="", encoding="utf-8"
+    ) as csvfile:
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         if resume_checkpoint is None:
             writer.writeheader()
@@ -256,13 +277,13 @@ def main():
             }
 
             save_checkpoint(
-                path=checkpoint_dir / f"last.pt",
+                path=checkpoint_dir / "last.pt",
                 **checkpoint_arguments,
             )
 
             if is_best:
                 save_checkpoint(
-                    path=checkpoint_dir / f"best.pt",
+                    path=checkpoint_dir / "best.pt",
                     **checkpoint_arguments,
                 )
 
@@ -277,7 +298,9 @@ def main():
             )
 
             if is_best:
-                print(f"New best validation accuracy: {100 * best_validation_accuracy:.2f}% at epoch {epoch}")
+                print(
+                    f"New best validation accuracy: {100 * best_validation_accuracy:.2f}% at epoch {epoch}"
+                )
 
     summary = {
         "best_epoch": best_epoch,
@@ -288,8 +311,11 @@ def main():
     with (run_dir / "summary.json").open("w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, ensure_ascii=False)
 
-    print(f"Training completed. Best validation accuracy: {100 * best_validation_accuracy:.2f}% at epoch {best_epoch}.")
+    print(
+        f"Training completed. Best validation accuracy: {100 * best_validation_accuracy:.2f}% at epoch {best_epoch}."
+    )
     print(f"Results and checkpoints are saved in: {run_dir}")
+
 
 if __name__ == "__main__":
     main()

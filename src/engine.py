@@ -1,6 +1,7 @@
 import torch
 from tqdm.auto import tqdm
 
+
 def train_one_epoch(
     model: torch.nn.Module,
     loader: torch.utils.data.DataLoader,
@@ -28,7 +29,7 @@ def train_one_epoch(
 
         if not torch.isfinite(loss).item():
             raise RuntimeError(f"Non-finite loss encountered: {loss.item()}")
-        
+
         loss.backward()
         optimizer.step()
 
@@ -41,13 +42,14 @@ def train_one_epoch(
 
         progress_bar.set_postfix(
             loss=f"{total_loss / total_samples:.4f}",
-            accuracy=f"{100 * total_correct / total_samples:.2f}%"
+            accuracy=f"{100 * total_correct / total_samples:.2f}%",
         )
 
     return {
         "loss": total_loss / total_samples,
         "accuracy": total_correct / total_samples,
     }
+
 
 @torch.inference_mode()
 def evaluate(
@@ -84,7 +86,7 @@ def evaluate(
 
         progress_bar.set_postfix(
             loss=f"{total_loss / total_samples:.4f}",
-            accuracy=f"{100 * total_correct / total_samples:.2f}%"
+            accuracy=f"{100 * total_correct / total_samples:.2f}%",
         )
 
     return {

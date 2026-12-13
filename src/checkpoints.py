@@ -1,5 +1,7 @@
 from pathlib import Path
+
 import torch
+
 
 def save_checkpoint(
     path: Path,
@@ -25,4 +27,6 @@ def save_checkpoint(
     temporary_path = path.with_suffix(".tmp")
     torch.save(checkpoint, temporary_path)
 
-    temporary_path.replace(path)  # Atomically replace the old checkpoint with the new one
+    temporary_path.replace(
+        path
+    )  # Atomically replace the old checkpoint with the new one

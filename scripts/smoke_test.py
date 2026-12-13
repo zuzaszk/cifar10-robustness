@@ -1,15 +1,18 @@
 import argparse
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 from src.data import build_loaders
 from src.models import build_model
-from src.utils import load_config, set_seed, get_device
+from src.utils import get_device, load_config, set_seed
+
 
 def main():
 
-    parser = argparse.ArgumentParser(description="Smoke test for CIFAR-10 model training.")
+    parser = argparse.ArgumentParser(
+        description="Smoke test for CIFAR-10 model training."
+    )
     parser.add_argument(
         "--config",
         type=str,
@@ -45,7 +48,9 @@ def main():
     # Check if train and validation are not overlapping
     train_indices = set(train_loader.dataset.indices)
     validation_indices = set(validation_loader.dataset.indices)
-    assert train_indices.isdisjoint(validation_indices), "Train and validation datasets overlap!"
+    assert train_indices.isdisjoint(validation_indices), (
+        "Train and validation datasets overlap!"
+    )
 
     # Build model
     model = build_model(num_classes=config["model"]["num_classes"]).to(device)
@@ -92,6 +97,7 @@ def main():
     print("Model weights changed after the training step:", weights_changed)
 
     print("[OK] Smoke test completed successfully.")
+
 
 if __name__ == "__main__":
     main()
