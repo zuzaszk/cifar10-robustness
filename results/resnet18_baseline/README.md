@@ -16,7 +16,7 @@ The model was trained from random initialization without pretrained weights.
 - Best validation accuracy: 95.62%
 - Best validation epoch: 190
 - Completed epochs: 200
-- Test accuracy: not evaluated yet
+- Test accuracy: 96.26%
 
 The best checkpoint was selected using validation accuracy only.
 
